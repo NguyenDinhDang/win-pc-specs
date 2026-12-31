@@ -1,18 +1,18 @@
 ﻿<#
 .SYNOPSIS
-    Thu thập đầy đủ cấu hình phần cứng & hệ thống Windows trực tiếp từ OS (không cần vào BIOS/CMOS).
+    Thu thap day du cau hinh phan cung & he thong Windows truc tiep tu OS (khong can vao BIOS/CMOS).
 .DESCRIPTION
-    Tương thích Windows PowerShell 5.1 & PowerShell 7+ (Windows 10/11, cả bản 24H2+ đã bỏ wmic).
-    Chỉ đọc thông tin (read-only), không thay đổi hệ thống.
-    Xuất kết quả ra màn hình console và lưu tự động thành 2 file: .txt và .json.
+    Tuong thich Windows PowerShell 5.1 & PowerShell 7+ (Windows 10/11, ca ban 24H2+ da bo wmic).
+    Chi doc thong tin (read-only), khong thay doi he thong.
+    Xuat ket qua ra man hinh console va luu tu dong thanh 2 file: .txt va .json.
 .PARAMETER OutputDir
-    Thư mục lưu file báo cáo. Mặc định là thư mục chứa script (fallback Desktop / Temp nếu chỉ đọc).
+    Thu muc luu file bao cao. Mac dinh la thu muc chua script (fallback Desktop / Temp neu chi doc).
 .PARAMETER NoPause
-    Không dừng chờ bấm phím khi kết thúc (tiện khi chạy tự động / hàng loạt).
+    Khong dung cho bam phim khi ket thuc (tien khi chay tu dong / hang loat).
 .PARAMETER NoJson
-    Chỉ lưu file .txt, không lưu file .json.
+    Chi luu file .txt, khong luu file .json.
 .PARAMETER NoTxt
-    Chỉ lưu file .json, không lưu file .txt.
+    Chi luu file .json, khong luu file .txt.
 #>
 [CmdletBinding()]
 param(
@@ -28,7 +28,7 @@ try {
     $OutputEncoding = [System.Text.Encoding]::UTF8
 } catch {}
 
-# Xác định quyền Administrator
+# Xac dinh quyen Administrator
 $IsAdmin = $false
 try {
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -36,7 +36,7 @@ try {
     $IsAdmin = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 } catch {}
 
-# Xác định thư mục xuất file
+# Xac dinh thu muc xuat file
 if ([string]::IsNullOrWhiteSpace($OutputDir)) {
     if (-not [string]::IsNullOrWhiteSpace($PSScriptRoot)) {
         $OutputDir = $PSScriptRoot
@@ -197,13 +197,13 @@ function Get-ChassisTypeName {
 function Get-LicenseStatusName {
     param([int]$Status)
     $map = @{
-        0 = 'Chưa kích hoạt (Unlicensed)'
-        1 = 'Đã kích hoạt (Licensed)'
-        2 = 'Ân hạn OOB (OOBGrace)'
-        3 = 'Ân hạn OOT (OOTGrace)'
-        4 = 'Không hợp lệ (NonGenuineGrace)'
-        5 = 'Cần thông báo (Notification)'
-        6 = 'Gia hạn mở rộng (ExtendedGrace)'
+        0 = 'Chua kich hoat (Unlicensed)'
+        1 = 'Da kich hoat (Licensed)'
+        2 = 'An han OOB (OOBGrace)'
+        3 = 'An han OOT (OOTGrace)'
+        4 = 'Khong hop le (NonGenuineGrace)'
+        5 = 'Can thong bao (Notification)'
+        6 = 'Gia han mo rong (ExtendedGrace)'
     }
     if ($map.ContainsKey($Status)) { return $map[$Status] }
     return "Status $Status"
@@ -296,7 +296,7 @@ function Write-Note {
 #endregion
 
 $ScanTime = Get-Date
-Write-Host 'Đang thu thập cấu hình máy tính, vui lòng đợi vài giây...' -ForegroundColor Green
+Write-Host 'Dang thu thap cau hinh may tinh, vui long doi vai giay...' -ForegroundColor Green
 
 # 1. SYSTEM & OS
 $cs = (Invoke-SafeCim -ClassName 'Win32_ComputerSystem') | Select-Object -First 1
@@ -315,7 +315,7 @@ $uptimeStr = 'N/A'
 if ($os -and $os.LastBootUpTime) {
     $lastBootStr = $os.LastBootUpTime.ToString('yyyy-MM-dd HH:mm:ss')
     $up = $ScanTime - $os.LastBootUpTime
-    $uptimeStr = '{0} ngày {1} giờ {2} phút' -f [int]$up.TotalDays, $up.Hours, $up.Minutes
+    $uptimeStr = '{0} ngay {1} gio {2} phut' -f [int]$up.TotalDays, $up.Hours, $up.Minutes
 }
 
 $licenseStatus = 'N/A'
@@ -357,7 +357,7 @@ if ($bios -and ($null -ne $bios.SMBIOSMajorVersion)) {
     $smbiosVer = "$($bios.SMBIOSMajorVersion).$($bios.SMBIOSMinorVersion)"
 }
 
-# Xác định UEFI / Legacy không cần vào BIOS (ưu tiên Win32 API GetFirmwareType - không cần Admin)
+# Xac dinh UEFI / Legacy khong can vao BIOS (uu tien Win32 API GetFirmwareType - khong can Admin)
 $bootMode = 'Unknown'
 try {
     if (-not ('WinPcSpecs.FirmwareHelper' -as [type])) {
@@ -391,38 +391,38 @@ if ($bootMode -eq 'Unknown') {
     }
 }
 
-# Xác định Secure Boot
+# Xac dinh Secure Boot
 $secureBoot = 'N/A'
 try {
     $sb = Confirm-SecureBootUEFI -ErrorAction Stop
-    if ($sb) { $secureBoot = 'Bật (Enabled)' } else { $secureBoot = 'Tắt (Disabled)' }
+    if ($sb) { $secureBoot = 'Bat (Enabled)' } else { $secureBoot = 'Tat (Disabled)' }
     if ($bootMode -eq 'Unknown') { $bootMode = 'UEFI' }
 } catch {
     $errMsg = $_.Exception.Message
     if ($errMsg -match 'not supported|PlatformNotSupported|Cmdlet not supported') {
-        $secureBoot = 'Không hỗ trợ (Legacy / không phải UEFI)'
+        $secureBoot = 'Khong ho tro (Legacy / khong phai UEFI)'
         if ($bootMode -eq 'Unknown') { $bootMode = 'Legacy BIOS' }
     } else {
         try {
             $sbReg = Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\SecureBoot\State' -Name 'UEFISecureBootEnabled' -ErrorAction Stop
-            if ($sbReg.UEFISecureBootEnabled -eq 1) { $secureBoot = 'Bật (Enabled)' }
-            elseif ($sbReg.UEFISecureBootEnabled -eq 0) { $secureBoot = 'Tắt (Disabled)' }
+            if ($sbReg.UEFISecureBootEnabled -eq 1) { $secureBoot = 'Bat (Enabled)' }
+            elseif ($sbReg.UEFISecureBootEnabled -eq 0) { $secureBoot = 'Tat (Disabled)' }
         } catch {
-            $secureBoot = if (-not $IsAdmin) { 'Cần quyền Admin (không đọc được)' } else { 'N/A' }
+            $secureBoot = if (-not $IsAdmin) { 'Can quyen Admin (khong doc duoc)' } else { 'N/A' }
         }
     }
 }
 
-# Xác định TPM
+# Xac dinh TPM
 $tpmInfo = [ordered]@{
-    Status  = if ($IsAdmin) { 'Không phát hiện' } else { 'Cần chạy với quyền Admin để kiểm tra' }
+    Status  = if ($IsAdmin) { 'Khong phat hien' } else { 'Can chay voi quyen Admin de kiem tra' }
     Version = 'N/A'
     Enabled = 'N/A'
     Ready   = 'N/A'
 }
 $tpmCim = (Invoke-SafeCim -Namespace 'root\cimv2\security\microsofttpm' -ClassName 'Win32_Tpm') | Select-Object -First 1
 if ($tpmCim) {
-    $tpmInfo.Status = 'Có TPM'
+    $tpmInfo.Status = 'Co TPM'
     $tpmInfo.Version = Get-TextOrNA $tpmCim.SpecVersion
     $tpmInfo.Enabled = [string]$tpmCim.IsEnabled_InitialValue
     $tpmInfo.Ready = [string]$tpmCim.IsActivated_InitialValue
@@ -430,12 +430,12 @@ if ($tpmCim) {
     try {
         $tpmCmd = Get-Tpm -ErrorAction Stop
         if ($tpmCmd -and $tpmCmd.TpmPresent) {
-            $tpmInfo.Status = 'Có TPM'
+            $tpmInfo.Status = 'Co TPM'
             $tpmInfo.Enabled = [string]$tpmCmd.TpmEnabled
             $tpmInfo.Ready = [string]$tpmCmd.TpmReady
             $tpmInfo.Version = if ($tpmCmd.ManufacturerVersionFull20) { Get-TextOrNA $tpmCmd.ManufacturerVersionFull20 } else { Get-TextOrNA $tpmCmd.ManufacturerVersion }
         } elseif ($tpmCmd -and (-not $tpmCmd.TpmPresent)) {
-            $tpmInfo.Status = 'Không có / đang tắt trong BIOS'
+            $tpmInfo.Status = 'Khong co / dang tat trong BIOS'
         }
     } catch {}
 }
@@ -463,9 +463,9 @@ $cpuList = @()
 foreach ($c in $cpusRaw) {
     $virtStr = 'N/A'
     if ($hypervisorPresent) {
-        $virtStr = 'Đã bật (đang được Hypervisor sử dụng)'
+        $virtStr = 'Da bat (dang duoc Hypervisor su dung)'
     } elseif ($null -ne $c.VirtualizationFirmwareEnabled) {
-        if ($c.VirtualizationFirmwareEnabled) { $virtStr = 'Bật (Enabled)' } else { $virtStr = 'Tắt (Disabled)' }
+        if ($c.VirtualizationFirmwareEnabled) { $virtStr = 'Bat (Enabled)' } else { $virtStr = 'Tat (Disabled)' }
     }
     $cpuList += [ordered]@{
         Name           = Get-TextOrNA $c.Name
@@ -535,7 +535,7 @@ $ramInfo = [ordered]@{
     Sticks         = $ramSticks
 }
 
-# 5. GPU (đọc qwMemorySize từ Registry để tránh giới hạn 4GB của WMI AdapterRAM)
+# 5. GPU (doc qwMemorySize tu Registry de tranh gioi han 4GB cua WMI AdapterRAM)
 $gpuRegEntries = @()
 $gpuClassPath = 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}'
 if (Test-Path $gpuClassPath) {
@@ -599,7 +599,7 @@ foreach ($g in $gpusRaw) {
         $vramBytes = [uint64]$g.AdapterRAM
         $vramDisplay = Format-Bytes ([double]$vramBytes)
         if ($vramBytes -ge 4293918720) {
-            $vramDisplay += ' (có thể >= 4 GB - giới hạn WMI 32-bit)'
+            $vramDisplay += ' (co the >= 4 GB - gioi han WMI 32-bit)'
         }
     }
 
@@ -626,7 +626,7 @@ foreach ($g in $gpusRaw) {
     }
 }
 
-# 6. STORAGE (Ổ cứng vật lý + Phân vùng)
+# 6. STORAGE (O cung vat ly + Phan vung)
 $diskStyleMap = @{}
 try {
     $msftDisks = Get-Disk -ErrorAction Stop
@@ -799,62 +799,62 @@ foreach ($sd in $soundRaw) {
 }
 
 # ==============================================================================
-# HIỂN THỊ & GHI BÁO CÁO
+# HIEN THI & GHI BAO CAO
 # ==============================================================================
-Write-Banner "BÁO CÁO CẤU HÌNH MÁY TÍNH - $($systemInfo.ComputerName)"
-Write-Note "Thời gian quét: $($ScanTime.ToString('yyyy-MM-dd HH:mm:ss')) | Quyền Admin: $(if ($IsAdmin) {'Có'} else {'Không (một số mục như TPM/Pin có thể bị giới hạn)'})"
+Write-Banner "BAO CAO CAU HINH MAY TINH - $($systemInfo.ComputerName)"
+Write-Note "Thoi gian quet: $($ScanTime.ToString('yyyy-MM-dd HH:mm:ss')) | Quyen Admin: $(if ($IsAdmin) {'Co'} else {'Khong (mot so muc nhu TPM/Pin co the bi gioi han)'})"
 
-Write-Section 'HỆ THỐNG & HỆ ĐIỀU HÀNH'
-Write-Field 'Tên máy (Hostname)' $systemInfo.ComputerName
-Write-Field 'Người dùng' $systemInfo.UserName
+Write-Section 'HE THONG & HE DIEU HANH'
+Write-Field 'Ten may (Hostname)' $systemInfo.ComputerName
+Write-Field 'Nguoi dung' $systemInfo.UserName
 Write-Field 'Domain / Workgroup' $systemInfo.Domain
-Write-Field 'Hãng / Dòng máy' "$($systemInfo.Manufacturer) / $($systemInfo.Model)"
-Write-Field 'Loại máy' $systemInfo.PCSystemType
-Write-Field 'Hệ điều hành' "$($systemInfo.OSName) ($($systemInfo.Architecture))"
-Write-Field 'Phiên bản / Build' "$($systemInfo.OSVersion) (Build $($systemInfo.OSBuild))"
-Write-Field 'Ngày cài đặt' $systemInfo.InstallDate
-Write-Field 'Khởi động lần cuối' "$($systemInfo.LastBootTime) (Uptime: $($systemInfo.Uptime))"
-Write-Field 'Bản quyền Windows' $systemInfo.License
+Write-Field 'Hang / Dong may' "$($systemInfo.Manufacturer) / $($systemInfo.Model)"
+Write-Field 'Loai may' $systemInfo.PCSystemType
+Write-Field 'He dieu hanh' "$($systemInfo.OSName) ($($systemInfo.Architecture))"
+Write-Field 'Phien ban / Build' "$($systemInfo.OSVersion) (Build $($systemInfo.OSBuild))"
+Write-Field 'Ngay cai dat' $systemInfo.InstallDate
+Write-Field 'Khoi dong lan cuoi' "$($systemInfo.LastBootTime) (Uptime: $($systemInfo.Uptime))"
+Write-Field 'Ban quyen Windows' $systemInfo.License
 
-Write-Section 'MAINBOARD & BIOS / UEFI (đọc trực tiếp từ Windows)'
+Write-Section 'MAINBOARD & BIOS / UEFI (doc truc tiep tu Windows)'
 Write-Field 'Mainboard' "$($firmwareInfo.BoardManufacturer) - $($firmwareInfo.BoardProduct)"
-Write-Field 'Phiên bản Mainboard' $firmwareInfo.BoardVersion
+Write-Field 'Phien ban Mainboard' $firmwareInfo.BoardVersion
 Write-Field 'Serial Mainboard' $firmwareInfo.BoardSerial
-Write-Field 'BIOS Hãng' $firmwareInfo.BiosManufacturer
-Write-Field 'BIOS Phiên bản' "$($firmwareInfo.BiosVersion) (SMBIOS $($firmwareInfo.SMBIOSVersion))"
-Write-Field 'BIOS Ngày phát hành' $firmwareInfo.BiosReleaseDate
-Write-Field 'Serial máy (Service Tag)' $firmwareInfo.SystemSerial
-Write-Field 'Chế độ khởi động (Boot)' $firmwareInfo.BootMode
+Write-Field 'BIOS Hang' $firmwareInfo.BiosManufacturer
+Write-Field 'BIOS Phien ban' "$($firmwareInfo.BiosVersion) (SMBIOS $($firmwareInfo.SMBIOSVersion))"
+Write-Field 'BIOS Ngay phat hanh' $firmwareInfo.BiosReleaseDate
+Write-Field 'Serial may (Service Tag)' $firmwareInfo.SystemSerial
+Write-Field 'Che do khoi dong (Boot)' $firmwareInfo.BootMode
 Write-Field 'Secure Boot' $firmwareInfo.SecureBoot
 Write-Field 'TPM' "$($tpmInfo.Status)$(if ($tpmInfo.Version -ne 'N/A') { " | Spec: $($tpmInfo.Version)" })"
 
-Write-Section 'CPU (VI XỬ LÝ)'
+Write-Section 'CPU (VI XU LY)'
 if ($cpuList.Count -eq 0) {
-    Write-Note 'Không đọc được thông tin CPU.'
+    Write-Note 'Khong doc duoc thong tin CPU.'
 } else {
     $i = 1
     foreach ($c in $cpuList) {
         if ($cpuList.Count -gt 1) { Write-Note "[CPU #$i]" }
-        Write-Field 'Tên CPU' $c.Name
+        Write-Field 'Ten CPU' $c.Name
         Write-Field 'Socket' $c.Socket
-        Write-Field 'Số nhân / Số luồng' "$($c.Cores) nhân / $($c.Threads) luồng"
-        Write-Field 'Xung nhịp (Max / Hiện tại)' "$(if ($c.BaseMaxMHz) { "$($c.BaseMaxMHz) MHz" } else { 'N/A' }) / $(if ($c.CurrentMHz) { "$($c.CurrentMHz) MHz" } else { 'N/A' })"
+        Write-Field 'So nhan / So luong' "$($c.Cores) nhan / $($c.Threads) luong"
+        Write-Field 'Xung nhip (Max / Hien tai)' "$(if ($c.BaseMaxMHz) { "$($c.BaseMaxMHz) MHz" } else { 'N/A' }) / $(if ($c.CurrentMHz) { "$($c.CurrentMHz) MHz" } else { 'N/A' })"
         Write-Field 'Cache L2 / L3' "$(if ($c.L2CacheKB) { "$($c.L2CacheKB) KB" } else { 'N/A' }) / $(if ($c.L3CacheKB) { "$($c.L3CacheKB) KB" } else { 'N/A' })"
-        Write-Field 'Ảo hóa (VT-x / AMD-V)' $c.Virtualization
+        Write-Field 'Ao hoa (VT-x / AMD-V)' $c.Virtualization
         Write-Field 'SLAT' $c.SLAT
         $i++
     }
 }
 
-Write-Section 'RAM (BỘ NHỚ)'
-Write-Field 'Tổng RAM lắp đặt' $ramInfo.Installed
-Write-Field 'RAM khả dụng (OS)' "$($ramInfo.UsableByOS) (đang trống: $($ramInfo.FreeNow))"
-Write-Field 'Khe RAM (Đang dùng / Tổng)' "$($ramInfo.UsedSlots) / $(if ($ramInfo.TotalSlots -gt 0) { $ramInfo.TotalSlots } else { 'N/A' })"
-Write-Field 'Hỗ trợ tối đa (Mainboard)' $ramInfo.MaxCapacity
+Write-Section 'RAM (BO NHO)'
+Write-Field 'Tong RAM lap dat' $ramInfo.Installed
+Write-Field 'RAM kha dung (OS)' "$($ramInfo.UsableByOS) (dang trong: $($ramInfo.FreeNow))"
+Write-Field 'Khe RAM (Dang dung / Tong)' "$($ramInfo.UsedSlots) / $(if ($ramInfo.TotalSlots -gt 0) { $ramInfo.TotalSlots } else { 'N/A' })"
+Write-Field 'Ho tro toi da (Mainboard)' $ramInfo.MaxCapacity
 $idx = 1
 foreach ($s in $ramSticks) {
     $spd = if ($s.ConfiguredClockSpeed -and $s.SpeedMHz -and $s.ConfiguredClockSpeed -ne $s.SpeedMHz) {
-        "$($s.ConfiguredClockSpeed) MT/s (định mức $($s.SpeedMHz))"
+        "$($s.ConfiguredClockSpeed) MT/s (dinh muc $($s.SpeedMHz))"
     } elseif ($s.ConfiguredClockSpeed) {
         "$($s.ConfiguredClockSpeed) MT/s"
     } elseif ($s.SpeedMHz) {
@@ -863,50 +863,50 @@ foreach ($s in $ramSticks) {
         'N/A'
     }
     Write-Field "Thanh RAM #$idx [$($s.Slot)]" "$($s.Capacity) $($s.Type) $($s.FormFactor) @ $spd"
-    Write-Note "  Hãng: $($s.Manufacturer) | Mã: $($s.PartNumber) | Serial: $($s.SerialNumber)"
+    Write-Note "  Hang: $($s.Manufacturer) | Ma: $($s.PartNumber) | Serial: $($s.SerialNumber)"
     $idx++
 }
 
-Write-Section 'GPU (CARD ĐỒ HỌA)'
+Write-Section 'GPU (CARD DO HOA)'
 if ($gpuList.Count -eq 0) {
-    Write-Note 'Không phát hiện GPU.'
+    Write-Note 'Khong phat hien GPU.'
 } else {
     $idx = 1
     foreach ($g in $gpuList) {
         Write-Field "GPU #$idx" $g.Name
-        Write-Field '  VRAM' "$($g.VRAM) [nguồn: $($g.VRAMSource)]"
+        Write-Field '  VRAM' "$($g.VRAM) [nguon: $($g.VRAMSource)]"
         Write-Field '  Driver' "$($g.DriverVersion) ($($g.DriverDate))"
-        Write-Field '  Độ phân giải hiện tại' $g.Resolution
-        Write-Field '  Trạng thái' $g.Status
+        Write-Field '  Do phan giai hien tai' $g.Resolution
+        Write-Field '  Trang thai' $g.Status
         $idx++
     }
 }
 
-Write-Section 'Ổ CỨNG VẬT LÝ'
+Write-Section 'O CUNG VAT LY'
 if ($physicalDisks.Count -eq 0) {
-    Write-Note 'Không đọc được danh sách ổ cứng.'
+    Write-Note 'Khong doc duoc danh sach o cung.'
 } else {
     $idx = 1
     foreach ($d in $physicalDisks) {
-        Write-Field "Ổ #$idx" "$($d.Model)"
-        Write-Field '  Dung lượng / Loại / Chuẩn' "$($d.Size) | $($d.MediaType) | $($d.BusType) | $($d.PartitionStyle)"
-        Write-Field '  Sức khỏe / Trạng thái' "$($d.HealthStatus) / $($d.Status)"
+        Write-Field "O #$idx" "$($d.Model)"
+        Write-Field '  Dung luong / Loai / Chuan' "$($d.Size) | $($d.MediaType) | $($d.BusType) | $($d.PartitionStyle)"
+        Write-Field '  Suc khoe / Trang thai' "$($d.HealthStatus) / $($d.Status)"
         Write-Field '  Serial / Firmware' "$($d.SerialNumber) / $($d.Firmware)"
         $idx++
     }
 }
 
-Write-Section 'PHÂN VÙNG / Ổ ĐĨA LOGIC'
+Write-Section 'PHAN VUNG / O DIA LOGIC'
 foreach ($v in $volumes) {
     $lbl = if ($v.Label -ne 'N/A') { " ($($v.Label))" } else { '' }
-    Write-Field "$($v.Drive)$lbl [$($v.FileSystem)]" "Tổng: $($v.Total) | Trống: $($v.Free) | Đã dùng: $($v.UsedPercent)%"
+    Write-Field "$($v.Drive)$lbl [$($v.FileSystem)]" "Tong: $($v.Total) | Trong: $($v.Free) | Da dung: $($v.UsedPercent)%"
 }
 
 if ($monitors.Count -gt 0) {
-    Write-Section 'MÀN HÌNH'
+    Write-Section 'MAN HINH'
     $idx = 1
     foreach ($mon in $monitors) {
-        Write-Field "Màn hình #$idx" "$($mon.Manufacturer) $($mon.Model) | Serial: $($mon.SerialNumber) | Năm: $($mon.Year)"
+        Write-Field "Man hinh #$idx" "$($mon.Manufacturer) $($mon.Model) | Serial: $($mon.SerialNumber) | Nam: $($mon.Year)"
         $idx++
     }
 }
@@ -914,39 +914,39 @@ if ($monitors.Count -gt 0) {
 if ($batteries.Count -gt 0) {
     Write-Section 'PIN (LAPTOP)'
     foreach ($b in $batteries) {
-        Write-Field 'Tên pin' "$($b.Name) (Hiện tại: $($b.ChargePercent)%)"
+        Write-Field 'Ten pin' "$($b.Name) (Hien tai: $($b.ChargePercent)%)"
         if ($b.DesignedCapacityMWh -and $b.FullChargedMWh) {
-            Write-Field 'Dung lượng (Full / Design)' "$($b.FullChargedMWh) mWh / $($b.DesignedCapacityMWh) mWh"
-            Write-Field 'Độ chai / Sức khỏe pin' "Còn $($b.HealthPercent)% so với thiết kế"
+            Write-Field 'Dung luong (Full / Design)' "$($b.FullChargedMWh) mWh / $($b.DesignedCapacityMWh) mWh"
+            Write-Field 'Do chai / Suc khoe pin' "Con $($b.HealthPercent)% so voi thiet ke"
         } elseif (-not $IsAdmin) {
-            Write-Note 'Gợi ý: chạy bằng quyền Administrator để đọc sức khỏe pin (mWh) & số chu kỳ sạc.'
+            Write-Note 'Goi y: chay bang quyen Administrator de doc suc khoe pin (mWh) & so chu ky sac.'
         }
         if ($null -ne $b.CycleCount) {
-            Write-Field 'Số chu kỳ sạc (Cycle)' ([string]$b.CycleCount)
+            Write-Field 'So chu ky sac (Cycle)' ([string]$b.CycleCount)
         }
     }
 }
 
-Write-Section 'MẠNG (ĐANG KẾT NỐI)'
+Write-Section 'MANG (DANG KET NOI)'
 if ($networks.Count -eq 0) {
-    Write-Note 'Không có card mạng nào đang bật IP.'
+    Write-Note 'Khong co card mang nao dang bat IP.'
 } else {
     foreach ($n in $networks) {
         Write-Field $n.Interface "$($n.Description)"
-        Write-Field '  MAC / Tốc độ link' "$($n.MACAddress) | $($n.LinkSpeed)"
+        Write-Field '  MAC / Toc do link' "$($n.MACAddress) | $($n.LinkSpeed)"
         Write-Field '  IPv4 / Gateway' "$($n.IPv4) | GW: $($n.Gateway)"
-        Write-Field '  DNS / DHCP' "$($n.DNS) | DHCP: $(if ($n.DHCP) {'Bật'} else {'Tắt'})"
+        Write-Field '  DNS / DHCP' "$($n.DNS) | DHCP: $(if ($n.DHCP) {'Bat'} else {'Tat'})"
     }
 }
 
 if ($audioList.Count -gt 0) {
-    Write-Section 'ÂM THANH'
+    Write-Section 'AM THANH'
     foreach ($a in $audioList) {
         Write-Field $a.Status "$($a.Name) ($($a.Manufacturer))"
     }
 }
 
-# Xây dựng object JSON đầy đủ
+# Xay dung object JSON day du
 $report = [ordered]@{
     ScanTime    = $ScanTime.ToString('yyyy-MM-ddTHH:mm:ssK')
     System      = $systemInfo
@@ -962,7 +962,7 @@ $report = [ordered]@{
     Audio       = $audioList
 }
 
-# Lưu file báo cáo (tự fallback sang Desktop/Temp nếu thư mục hiện tại không ghi được)
+# Luu file bao cao (tu fallback sang Desktop/Temp neu thu muc hien tai khong ghi duoc)
 $safeName = ($env:COMPUTERNAME -replace '[^\w\-]', '_')
 $stamp = $ScanTime.ToString('yyyyMMdd_HHmmss')
 $baseName = "CauHinh_${safeName}_${stamp}"
@@ -989,21 +989,21 @@ if ($savedDir) {
     if (-not $NoTxt) {
         $txtPath = Join-Path $savedDir "$baseName.txt"
         [System.IO.File]::WriteAllLines($txtPath, $Lines.ToArray(), $utf8Bom)
-        Write-Host "[ĐÃ LƯU TXT ] $txtPath" -ForegroundColor Green
+        Write-Host "[DA LUU TXT ] $txtPath" -ForegroundColor Green
     }
     if (-not $NoJson) {
         $jsonPath = Join-Path $savedDir "$baseName.json"
         $jsonText = $report | ConvertTo-Json -Depth 6
         [System.IO.File]::WriteAllText($jsonPath, $jsonText, $utf8Bom)
-        Write-Host "[ĐÃ LƯU JSON] $jsonPath" -ForegroundColor Green
+        Write-Host "[DA LUU JSON] $jsonPath" -ForegroundColor Green
     }
 } else {
-    Write-Host '[CẢNH BÁO] Không ghi được file báo cáo vào ổ đĩa.' -ForegroundColor Red
+    Write-Host '[CANH BAO] Khong ghi duoc file bao cao vao o dia.' -ForegroundColor Red
 }
 
 if (-not $NoPause) {
     Write-Host ''
     try {
-        Read-Host 'Hoàn tất! Nhấn Enter để thoát' | Out-Null
+        Read-Host 'Hoan tat! Nhan Enter de thoat' | Out-Null
     } catch {}
 }

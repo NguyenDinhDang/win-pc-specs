@@ -1,4 +1,4 @@
-# Giữ nguyên encoding/BOM và CRLF cho file chạy trên Windows
+# Giu nguyen encoding/BOM va CRLF cho file chay tren Windows
 *.ps1 -text
 *.bat -text
 *.md text eol=lf

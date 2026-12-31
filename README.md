@@ -1,61 +1,61 @@
 # win-pc-specs
 
-Script PowerShell thu thập đầy đủ cấu hình phần cứng & hệ thống Windows trực tiếp từ hệ điều hành — **không cần vào BIOS/CMOS** và không dùng `wmic` (tương thích Windows 10 và Windows 11, kể cả bản 24H2+).
+Script PowerShell thu thap day du cau hinh phan cung & he thong Windows truc tiep tu he dieu hanh - **khong can vao BIOS/CMOS** va khong dung `wmic` (tuong thich Windows 10 va Windows 11, ke ca ban 24H2+).
 
-## Tính năng
+## Tinh nang
 
-- **Hệ thống & Windows**: Hostname, User, Domain/Workgroup, hãng/dòng máy, loại máy (Desktop/Laptop), bản Windows, phiên bản/Build, ngày cài đặt, uptime, trạng thái bản quyền (chỉ đọc trạng thái, **không** trích xuất product key).
-- **Mainboard & BIOS/UEFI**: Hãng, model, version, serial mainboard; phiên bản/ngày phát hành BIOS, SMBIOS, Service Tag/Serial máy, chế độ boot (`UEFI` / `Legacy BIOS`), `Secure Boot`, `TPM`.
-- **CPU**: Tên, socket, số nhân/luồng, xung nhịp, cache L2/L3, trạng thái ảo hóa `VT-x`/`AMD-V` (xử lý đúng trường hợp Hypervisor đang bật), `SLAT`.
-- **RAM**: Tổng dung lượng lắp đặt/khả dụng/đang trống, số khe đang dùng / tổng khe, dung lượng tối đa mainboard hỗ trợ, chi tiết từng thanh (DDR3/4/5, DIMM/SODIMM, dung lượng, bus, hãng, mã part, serial).
-- **GPU**: Tên, VRAM đọc ưu tiên từ Registry (`HardwareInformation.qwMemorySize`) để tránh giới hạn 4 GB của WMI `AdapterRAM`, driver/ngày driver, độ phân giải & tần số quét.
-- **Ổ cứng & phân vùng**: Model, dung lượng, loại (SSD/HDD), chuẩn kết nối (NVMe/SATA/USB), GPT/MBR, tình trạng sức khỏe, serial/firmware và dung lượng trống từng phân vùng.
-- **Thiết bị khác**: Màn hình (hãng, model, serial, năm sản xuất), pin laptop (dung lượng Full/Design, % sức khỏe pin, chu kỳ sạc), mạng đang kết nối (MAC, tốc độ link, IPv4, Gateway, DNS, DHCP), thiết bị âm thanh.
+- **He thong & Windows**: Hostname, User, Domain/Workgroup, hang/dong may, loai may (Desktop/Laptop), ban Windows, phien ban/Build, ngay cai dat, uptime, trang thai ban quyen (chi doc trang thai, **khong** trich xuat product key).
+- **Mainboard & BIOS/UEFI**: Hang, model, version, serial mainboard; phien ban/ngay phat hanh BIOS, SMBIOS, Service Tag/Serial may, che do boot (`UEFI` / `Legacy BIOS`), `Secure Boot`, `TPM`.
+- **CPU**: Ten, socket, so nhan/luong, xung nhip, cache L2/L3, trang thai ao hoa `VT-x`/`AMD-V` (xu ly dung truong hop Hypervisor dang bat), `SLAT`.
+- **RAM**: Tong dung luong lap dat/kha dung/dang trong, so khe dang dung / tong khe, dung luong toi da mainboard ho tro, chi tiet tung thanh (DDR3/4/5, DIMM/SODIMM, dung luong, bus, hang, ma part, serial).
+- **GPU**: Ten, VRAM doc uu tien tu Registry (`HardwareInformation.qwMemorySize`) de tranh gioi han 4 GB cua WMI `AdapterRAM`, driver/ngay driver, do phan giai & tan so quet.
+- **O cung & phan vung**: Model, dung luong, loai (SSD/HDD), chuan ket noi (NVMe/SATA/USB), GPT/MBR, tinh trang suc khoe, serial/firmware va dung luong trong tung phan vung.
+- **Thiet bi khac**: Man hinh (hang, model, serial, nam san xuat), pin laptop (dung luong Full/Design, % suc khoe pin, chu ky sac), mang dang ket noi (MAC, toc do link, IPv4, Gateway, DNS, DHCP), thiet bi am thanh.
 
-## Yêu cầu
+## Yeu cau
 
-- Windows 10 / 11 (hoặc Windows 8/8.1 với PowerShell 5.1+).
-- Không cần cài thêm thư viện hay phần mềm bên ngoài.
-- Chạy **chỉ đọc** (read-only), không sửa đổi cấu hình hệ thống hay BIOS.
+- Windows 10 / 11 (hoac Windows 8/8.1 voi PowerShell 5.1+).
+- Khong can cai them thu vien hay phan mem ben ngoai.
+- Chay **chi doc** (read-only), khong sua doi cau hinh he thong hay BIOS.
 
-## Cách sử dụng
+## Cach su dung
 
-### Cách 1: Nhấp đúp (nhanh nhất)
+### Cach 1: Nhap dup (nhanh nhat)
 
-1. Tải về hoặc `git clone` repository này.
-2. Nhấp đúp file `Chay_Kiem_Tra_Cau_Hinh.bat`.
-   - Muốn đọc đầy đủ mục **TPM** và **sức khỏe/chu kỳ sạc pin laptop**, hãy chuột phải vào file `.bat` → chọn **Run as administrator**.
-3. Kết quả hiển thị ngay trên cửa sổ console và tự động lưu thành 2 file cạnh script (tự chuyển sang Desktop hoặc `%TEMP%` nếu thư mục chỉ đọc):
+1. Tai ve hoac `git clone` repository nay.
+2. Nhap dup file `Chay_Kiem_Tra_Cau_Hinh.bat`.
+   - Muon doc day du muc **TPM** va **suc khoe/chu ky sac pin laptop**, hay chuot phai vao file `.bat` -> chon **Run as administrator**.
+3. Ket qua hien thi ngay tren cua so console va tu dong luu thanh 2 file canh script (tu chuyen sang Desktop hoac `%TEMP%` neu thu muc chi doc):
    - `CauHinh_<TenMay>_<ThoiGian>.txt`
    - `CauHinh_<TenMay>_<ThoiGian>.json`
 
-### Cách 2: Chạy trực tiếp bằng PowerShell
+### Cach 2: Chay truc tiep bang PowerShell
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\Get-PCSpecs.ps1
 ```
 
-Các tham số tùy chọn:
+Cac tham so tuy chon:
 
-| Tham số | Ý nghĩa |
+| Tham so | Y nghia |
 | --- | --- |
-| `-OutputDir "D:\BaoCao"` | Chọn thư mục lưu file báo cáo |
-| `-NoPause` | Không dừng chờ bấm phím khi chạy xong (tiện chạy tự động) |
-| `-NoJson` | Chỉ xuất file `.txt` |
-| `-NoTxt` | Chỉ xuất file `.json` |
+| `-OutputDir "D:\BaoCao"` | Chon thu muc luu file bao cao |
+| `-NoPause` | Khong dung cho bam phim khi chay xong (tien chay tu dong) |
+| `-NoJson` | Chi xuat file `.txt` |
+| `-NoTxt` | Chi xuat file `.json` |
 
-Ví dụ:
+Vi du:
 
 ```powershell
 .\Get-PCSpecs.ps1 -OutputDir "D:\BaoCao" -NoPause
 ```
 
-## Cấu trúc thư mục
+## Cau truc thu muc
 
-- `Get-PCSpecs.ps1` — Script chính thu thập và xuất báo cáo (UTF-8 BOM + CRLF).
-- `Chay_Kiem_Tra_Cau_Hinh.bat` — File khởi chạy nhanh cho Windows.
+- `Get-PCSpecs.ps1` - Script chinh thu thap va xuat bao cao (UTF-8 BOM + CRLF).
+- `Chay_Kiem_Tra_Cau_Hinh.bat` - File khoi chay nhanh cho Windows.
 
-## Ghi chú
+## Ghi chu
 
-- `Get-PCSpecs.ps1` được lưu với **UTF-8 BOM** và **CRLF** để hiển thị tiếng Việt chuẩn trên Windows PowerShell 5.1 và Notepad.
-- `.gitignore` mặc định bỏ qua các file báo cáo `CauHinh_*.txt` / `CauHinh_*.json` để tránh commit nhầm thông tin máy cá nhân.
+- `Get-PCSpecs.ps1` duoc luu voi **UTF-8 BOM** va **CRLF** (dung tieng Viet khong dau de tranh loi hien thi tren Windows PowerShell 5.1 va console).
+- `.gitignore` mac dinh bo qua cac file bao cao `CauHinh_*.txt` / `CauHinh_*.json` de tranh commit nham thong tin may ca nhan.
