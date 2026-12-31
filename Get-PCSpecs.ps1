@@ -357,11 +357,28 @@ if ($bios -and ($null -ne $bios.SMBIOSMajorVersion)) {
     $smbiosVer = "$($bios.SMBIOSMajorVersion).$($bios.SMBIOSMinorVersion)"
 }
 
-# Xác định UEFI / Legacy không cần vào BIOS
+# Xác định UEFI / Legacy không cần vào BIOS (ưu tiên Win32 API GetFirmwareType - không cần Admin)
 $bootMode = 'Unknown'
-if (-not [string]::IsNullOrWhiteSpace($env:firmware_type)) {
+try {
+    if (-not ('WinPcSpecs.FirmwareHelper' -as [type])) {
+        Add-Type -Namespace 'WinPcSpecs' -Name 'FirmwareHelper' -MemberDefinition @'
+[System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+public static extern bool GetFirmwareType(out uint firmwareType);
+'@ -ErrorAction Stop
+    }
+    [uint32]$fwType = 0
+    if ([WinPcSpecs.FirmwareHelper]::GetFirmwareType([ref]$fwType)) {
+        switch ($fwType) {
+            1 { $bootMode = 'Legacy BIOS' }
+            2 { $bootMode = 'UEFI' }
+        }
+    }
+} catch {}
+
+if ($bootMode -eq 'Unknown' -and -not [string]::IsNullOrWhiteSpace($env:firmware_type)) {
     $bootMode = $env:firmware_type.ToUpper()
-} else {
+}
+if ($bootMode -eq 'Unknown') {
     try {
         $ctrlReg = Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control' -Name 'PEFirmwareType' -ErrorAction Stop
         if ($ctrlReg.PEFirmwareType -eq 2) { $bootMode = 'UEFI' }

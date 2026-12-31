@@ -78,6 +78,7 @@ jobs:
           if ([uint64]$data.RAM.InstalledBytes -le 0) { throw "RAM InstalledBytes <= 0" }
           if (@($data.Disks).Count -lt 1) { throw "No Disk entries collected" }
           if (@($data.Volumes).Count -lt 1) { throw "No Volume entries collected" }
+          if ($data.Firmware.BootMode -notin @('UEFI', 'Legacy BIOS')) { throw "Unexpected BootMode: $($data.Firmware.BootMode)" }
 
           Write-Host "===== PS 5.1 TXT OUTPUT ====="
           Write-Host $txtContent
