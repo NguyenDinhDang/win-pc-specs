@@ -1,0 +1,9 @@
+# Ignore generated machine spec reports
+CauHinh_*.txt
+CauHinh_*.json
+*.tmp
+
+# OS / Editor clutter
+Thumbs.db
+Desktop.ini
+.DS_Store
