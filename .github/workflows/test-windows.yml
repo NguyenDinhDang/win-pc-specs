@@ -1,0 +1,145 @@
+name: Test Windows Script
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check file encoding (BOM & CRLF)
+        shell: pwsh
+        run: |
+          $ps1 = [System.IO.File]::ReadAllBytes("Get-PCSpecs.ps1")
+          if (-not ($ps1.Length -ge 3 -and $ps1[0] -eq 0xEF -and $ps1[1] -eq 0xBB -and $ps1[2] -eq 0xBF)) {
+            throw "Get-PCSpecs.ps1 is missing UTF-8 BOM!"
+          }
+          $ps1Text = [System.Text.Encoding]::UTF8.GetString($ps1, 3, $ps1.Length - 3)
+          if ($ps1Text -match "(?<!\r)\n") {
+            throw "Get-PCSpecs.ps1 has non-CRLF line endings!"
+          }
+
+          $bat = [System.IO.File]::ReadAllBytes("Chay_Kiem_Tra_Cau_Hinh.bat")
+          if ($bat.Length -ge 3 -and $bat[0] -eq 0xEF -and $bat[1] -eq 0xBB -and $bat[2] -eq 0xBF) {
+            throw "Chay_Kiem_Tra_Cau_Hinh.bat must NOT have UTF-8 BOM!"
+          }
+          $batText = [System.Text.Encoding]::ASCII.GetString($bat)
+          if ($batText -match "(?<!\r)\n") {
+            throw "Chay_Kiem_Tra_Cau_Hinh.bat has non-CRLF line endings!"
+          }
+          Write-Host "Encoding & line endings OK (PS1: UTF-8 BOM + CRLF, BAT: ASCII no-BOM + CRLF)"
+
+      - name: AST parse & run on Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Write-Host "PowerShell version: $($PSVersionTable.PSVersion)"
+
+          $tokens = $null
+          $parseErrors = $null
+          $path = (Resolve-Path '.\Get-PCSpecs.ps1').Path
+          [void][System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$tokens, [ref]$parseErrors)
+          if ($parseErrors -and $parseErrors.Count -gt 0) {
+            $parseErrors | ForEach-Object { Write-Error $_.ToString() }
+            throw "PS 5.1 AST parse failed with $($parseErrors.Count) error(s)"
+          }
+          Write-Host "PS 5.1 AST parse OK"
+
+          $outDir = Join-Path $env:RUNNER_TEMP 'out-ps51'
+          & powershell -NoProfile -ExecutionPolicy Bypass -File $path -OutputDir $outDir -NoPause
+          if ($LASTEXITCODE -ne 0) {
+            throw "PS 5.1 script exited with code $LASTEXITCODE"
+          }
+
+          $txtFiles = @(Get-ChildItem -Path $outDir -Filter 'CauHinh_*.txt')
+          $jsonFiles = @(Get-ChildItem -Path $outDir -Filter 'CauHinh_*.json')
+          if ($txtFiles.Count -ne 1 -or $jsonFiles.Count -ne 1) {
+            throw "Expected 1 txt and 1 json file, got txt=$($txtFiles.Count), json=$($jsonFiles.Count)"
+          }
+
+          $txtContent = [System.IO.File]::ReadAllText($txtFiles[0].FullName, [System.Text.Encoding]::UTF8)
+          $jsonRaw = [System.IO.File]::ReadAllText($jsonFiles[0].FullName, [System.Text.Encoding]::UTF8)
+          $data = $jsonRaw | ConvertFrom-Json
+
+          foreach ($key in @('ScanTime','System','Firmware','CPU','RAM','GPU','Disks','Volumes','Network')) {
+            if ($null -eq $data.$key) {
+              throw "Missing or null top-level JSON field: $key"
+            }
+          }
+          if ([string]::IsNullOrWhiteSpace($data.System.ComputerName)) { throw "Empty ComputerName" }
+          if ([string]::IsNullOrWhiteSpace($data.System.OSName)) { throw "Empty OSName" }
+          if (@($data.CPU).Count -lt 1) { throw "No CPU entries collected" }
+          if ([uint64]$data.RAM.InstalledBytes -le 0) { throw "RAM InstalledBytes <= 0" }
+          if (@($data.Disks).Count -lt 1) { throw "No Disk entries collected" }
+          if (@($data.Volumes).Count -lt 1) { throw "No Volume entries collected" }
+
+          Write-Host "===== PS 5.1 TXT OUTPUT ====="
+          Write-Host $txtContent
+          Write-Host "===== PS 5.1 JSON OUTPUT ====="
+          Write-Host $jsonRaw
+
+          # Test -NoJson and -NoTxt switches
+          $outTxtOnly = Join-Path $env:RUNNER_TEMP 'out-txtonly'
+          & powershell -NoProfile -ExecutionPolicy Bypass -File $path -OutputDir $outTxtOnly -NoPause -NoJson
+          if ((@(Get-ChildItem $outTxtOnly -Filter '*.txt').Count -ne 1) -or (@(Get-ChildItem $outTxtOnly -Filter '*.json').Count -ne 0)) {
+            throw "-NoJson switch did not behave as expected"
+          }
+
+          $outJsonOnly = Join-Path $env:RUNNER_TEMP 'out-jsononly'
+          & powershell -NoProfile -ExecutionPolicy Bypass -File $path -OutputDir $outJsonOnly -NoPause -NoTxt
+          if ((@(Get-ChildItem $outJsonOnly -Filter '*.json').Count -ne 1) -or (@(Get-ChildItem $outJsonOnly -Filter '*.txt').Count -ne 0)) {
+            throw "-NoTxt switch did not behave as expected"
+          }
+          Write-Host "PS 5.1 flag checks (-NoJson, -NoTxt) OK"
+
+      - name: AST parse & run on PowerShell 7
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Write-Host "PowerShell version: $($PSVersionTable.PSVersion)"
+
+          $tokens = $null
+          $parseErrors = $null
+          $path = (Resolve-Path '.\Get-PCSpecs.ps1').Path
+          [void][System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$tokens, [ref]$parseErrors)
+          if ($parseErrors -and $parseErrors.Count -gt 0) {
+            $parseErrors | ForEach-Object { Write-Error $_.ToString() }
+            throw "PS 7 AST parse failed with $($parseErrors.Count) error(s)"
+          }
+          Write-Host "PS 7 AST parse OK"
+
+          $outDir = Join-Path $env:RUNNER_TEMP 'out-ps7'
+          & pwsh -NoProfile -ExecutionPolicy Bypass -File $path -OutputDir $outDir -NoPause
+          if ($LASTEXITCODE -ne 0) {
+            throw "PS 7 script exited with code $LASTEXITCODE"
+          }
+
+          $jsonFiles = @(Get-ChildItem -Path $outDir -Filter 'CauHinh_*.json')
+          if ($jsonFiles.Count -ne 1) {
+            throw "Expected 1 json file in PS 7 run, got $($jsonFiles.Count)"
+          }
+          $data = [System.IO.File]::ReadAllText($jsonFiles[0].FullName, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
+          if (@($data.CPU).Count -lt 1 -or [uint64]$data.RAM.InstalledBytes -le 0) {
+            throw "PS 7 JSON validation failed"
+          }
+          Write-Host "PS 7 run & JSON validation OK"
+
+      - name: Test Chay_Kiem_Tra_Cau_Hinh.bat launcher
+        shell: cmd
+        run: |
+          set "TMPBAT=%RUNNER_TEMP%\bat-test"
+          mkdir "%TMPBAT%"
+          copy /Y "Get-PCSpecs.ps1" "%TMPBAT%\" >nul
+          copy /Y "Chay_Kiem_Tra_Cau_Hinh.bat" "%TMPBAT%\" >nul
+          cd /d "%TMPBAT%"
+          echo.| call Chay_Kiem_Tra_Cau_Hinh.bat
+          if errorlevel 1 exit /b 1
+          dir /b "CauHinh_*.txt" >nul || exit /b 1
+          dir /b "CauHinh_*.json" >nul || exit /b 1
+          echo BAT launcher test OK

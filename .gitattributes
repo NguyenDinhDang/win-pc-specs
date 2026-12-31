@@ -2,3 +2,4 @@
 *.ps1 -text
 *.bat -text
 *.md text eol=lf
+*.yml text eol=lf
